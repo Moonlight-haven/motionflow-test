@@ -1,0 +1,1304 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <title>User Profile - Motion-Flow</title>
+  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;500;700;900&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <style>
+    :root {
+      --color-dark: #0a0a12;
+      --color-bg: #0f0f1a;
+      --color-bg-light: #1a1a2e;
+      --color-primary: #00bcd4;
+      --color-accent: #00bcd4;
+      --color-accent-alt: #f97316;
+      --color-text: #e2e8f0;
+      --color-text-muted: #94a3b8;
+      --color-success: #10b981;
+      --color-error: #ef4444;
+      --color-warning: #f59e0b;
+      --font-heading: 'Orbitron', sans-serif;
+      --font-body: 'Inter', sans-serif;
+      --border: rgba(0, 188, 212, 0.2);
+      --radius-sm: 12px;
+      --radius-lg: 20px;
+      --transition: all 0.3s ease;
+    }
+
+    * { margin: 0; padding: 0; box-sizing: border-box; font-family: var(--font-body); -webkit-tap-highlight-color: transparent; }
+
+    html {
+      scrollbar-width: none;
+      -ms-overflow-style: none;
+      background-color: var(--color-bg) !important;
+      background: var(--color-bg) !important;
+    }
+    html::-webkit-scrollbar { display: none; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      min-height: 100dvh;
+      background: linear-gradient(135deg, var(--color-bg) 0%, #0a0b14 100%) !important;
+      background-color: var(--color-bg) !important;
+      color: var(--color-text);
+      overflow-x: hidden;
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      touch-action: pan-y;
+      width: 100%;
+      max-width: 100vw;
+      scrollbar-width: none;
+      -ms-overflow-style: none;
+      padding-bottom: calc(60px + env(safe-area-inset-bottom, 0px));
+    }
+    body::-webkit-scrollbar { display: none; }
+    body::before {
+      content: '';
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100vw;
+      height: 100vh;
+      min-width: 100vw;
+      min-height: 100vh;
+      background: radial-gradient(circle at 20% 50%, rgba(0,188,212,0.05) 0%, transparent 50%),
+                  radial-gradient(circle at 80% 20%, rgba(249,115,22,0.05) 0%, transparent 50%);
+      pointer-events: none;
+      z-index: 0;
+      transform: translateZ(0);
+      -webkit-transform: translateZ(0);
+      will-change: transform;
+    }
+
+    /* Loading Overlay */
+    .loading-overlay {
+      position: fixed;
+      top: 70px;
+      left: 0;
+      width: 100%;
+      height: calc(100vh - 130px);
+      background: var(--color-bg);
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      z-index: 99;
+      transition: opacity 0.4s ease, visibility 0.4s ease;
+    }
+    .loading-overlay.hidden { opacity: 0; visibility: hidden; pointer-events: none; }
+    .loading-spinner {
+      width: 60px;
+      height: 60px;
+      border: 3px solid rgba(0, 188, 212, 0.2);
+      border-radius: 50%;
+      border-top-color: var(--color-accent);
+      animation: spin 0.8s linear infinite;
+      margin-bottom: 20px;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .loading-text {
+      color: var(--color-text-muted);
+      font-size: 0.9em;
+      text-align: center;
+      max-width: 250px;
+    }
+
+    /* TOP NAVIGATION */
+    .top-nav {
+      height: 70px;
+      background: rgba(10,10,18,0.9);
+      backdrop-filter: blur(15px);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 1.2rem;
+      border-bottom: 1px solid var(--border);
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      box-shadow: 0 2px 15px rgba(0,0,0,0.2);
+      width: 100%;
+      flex-shrink: 0;
+    }
+    .nav-left { display: flex; align-items: center; gap: 18px; }
+    .hamburger {
+      width: 40px;
+      height: 40px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: rgba(0,188,212,0.1);
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      color: var(--color-primary);
+      font-size: 1.1rem;
+      cursor: pointer;
+      transition: var(--transition);
+      position: relative;
+      z-index: 1000;
+    }
+    .brand {
+      font-family: 'Orbitron', sans-serif;
+      font-size: 1.3rem;
+      font-weight: 700;
+      letter-spacing: 1px;
+      background: linear-gradient(135deg, var(--color-primary), var(--color-accent-alt));
+      -webkit-background-clip: text;
+      background-clip: text;
+      -webkit-text-fill-color: transparent;
+      text-decoration: none;
+      cursor: pointer;
+    }
+
+    /* SIDEBAR */
+    .sidebar-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.7);
+      backdrop-filter: blur(5px);
+      display: none;
+      z-index: 150;
+      opacity: 0;
+      transition: opacity 0.3s;
+      pointer-events: none;
+    }
+    .sidebar-overlay.active { display: block; opacity: 1; pointer-events: auto; }
+    .sidebar {
+      position: fixed;
+      left: -320px;
+      top: 0;
+      width: 300px;
+      height: 100%;
+      height: 100dvh;
+      background: rgba(10,10,18,0.95);
+      backdrop-filter: blur(20px);
+      z-index: 200;
+      transition: 0.4s cubic-bezier(0.175,0.885,0.32,1.275);
+      box-shadow: 10px 0 40px rgba(0,0,0,0.5);
+      border-right: 1px solid var(--border);
+      padding: 2rem 1.5rem;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      pointer-events: auto;
+    }
+    .sidebar.open { left: 0; }
+    .sidebar-header {
+      margin-bottom: 2rem;
+      padding-bottom: 1rem;
+      border-bottom: 1px solid var(--border);
+      text-align: center;
+    }
+    .sidebar-brand {
+      font-family: 'Orbitron', sans-serif;
+      font-size: 1.5rem;
+      font-weight: 700;
+      letter-spacing: 1px;
+      background: linear-gradient(135deg, var(--color-primary), var(--color-accent-alt));
+      -webkit-background-clip: text;
+      background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    .sidebar-menu { list-style: none; flex: 1; }
+    .sidebar-menu li {
+      padding: 14px 18px;
+      border-radius: var(--radius-sm);
+      margin-bottom: 6px;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      cursor: pointer;
+      transition: var(--transition);
+      font-size: 0.9rem;
+      color: var(--color-text);
+      position: relative;
+      z-index: 1;
+    }
+    .sidebar-menu li a {
+      text-decoration: none;
+      color: inherit;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      width: 100%;
+      position: relative;
+      z-index: 2;
+    }
+    .sidebar-menu li:hover { background: rgba(0,188,212,0.1); }
+    .sidebar-menu li.active,
+    .sidebar-menu li a.active {
+      background: rgba(0,188,212,0.15);
+      color: var(--color-primary);
+      border: 1px solid rgba(0,188,212,0.5);
+      box-shadow: 0 0 20px rgba(0,188,212,0.2), inset 0 0 10px rgba(0,188,212,0.05);
+    }
+    .sidebar-menu li.active i,
+    .sidebar-menu li a.active i {
+      color: var(--color-primary);
+      text-shadow: 0 0 12px rgba(0,188,212,0.6);
+    }
+    .sidebar-divider { height: 1px; background: var(--border); margin: 1.5rem 0; opacity: 0.3; }
+    
+    .tools-dropdown-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      width: 100%;
+      cursor: pointer;
+    }
+    .coming-soon-badge {
+      font-size: 0.6rem;
+      background: var(--color-warning);
+      color: #000;
+      padding: 2px 8px;
+      border-radius: 10px;
+      font-weight: 700;
+      white-space: nowrap;
+      margin-left: auto;
+    }
+    .tools-dropdown-items {
+      max-height: 0;
+      overflow: hidden;
+      transition: max-height 0.3s ease;
+      padding-left: 10px;
+    }
+    .tools-dropdown-items.open { max-height: 300px; }
+    .tools-dropdown-items li {
+      opacity: 0.5;
+      pointer-events: none;
+      padding: 10px 15px !important;
+      font-size: 0.85rem !important;
+    }
+    
+    .logout-item {
+      padding: 16px 20px;
+      border-radius: var(--radius-sm);
+      margin-top: auto;
+      display: flex;
+      align-items: center;
+      gap: 18px;
+      cursor: pointer;
+      transition: var(--transition);
+      font-size: 0.95rem;
+      color: #ef4444;
+      background: rgba(239,68,68,0.05);
+      border: 1px solid rgba(239,68,68,0.2);
+      position: relative;
+      z-index: 1;
+    }
+    .logout-item:hover {
+      background: rgba(239,68,68,0.15);
+      color: #ff6b6b;
+      transform: translateX(5px);
+      border-color: rgba(239,68,68,0.4);
+    }
+    .logout-item.loading-logout { pointer-events: none; opacity: 0.7; }
+    .logout-item .logout-text { display: flex; align-items: center; gap: 18px; }
+    .logout-item .logout-spinner { display: none; align-items: center; gap: 18px; }
+    .logout-item.loading-logout .logout-text { display: none; }
+    .logout-item.loading-logout .logout-spinner { display: flex; }
+
+    /* LOGOUT DIALOG */
+    .logout-dialog {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(5,5,26,0.95);
+      justify-content: center;
+      align-items: center;
+      z-index: 9999;
+      padding: 20px;
+      backdrop-filter: blur(10px);
+    }
+    .logout-dialog.active { display: flex; }
+    .logout-content {
+      background: rgba(15,17,30,0.95);
+      padding: 30px;
+      border-radius: 16px;
+      max-width: 400px;
+      width: 90%;
+      border: 1px solid rgba(0,188,212,0.2);
+      box-shadow: 0 0 40px rgba(0,188,212,0.3);
+      backdrop-filter: blur(10px);
+      text-align: center;
+    }
+    .logout-content h2 { color: var(--color-text); margin-bottom: 10px; }
+    .logout-content p { color: var(--color-text-muted); }
+    .logout-buttons { display: flex; gap: 15px; justify-content: center; margin-top: 20px; }
+    .logout-confirm-btn, .logout-cancel-btn {
+      padding: 12px 24px;
+      border: none;
+      border-radius: 8px;
+      font-weight: 600;
+      cursor: pointer;
+      min-width: 100px;
+      position: relative;
+    }
+    .logout-confirm-btn { background: linear-gradient(135deg,#ff4757,#ff3742); color: #fff; }
+    .logout-confirm-btn.loading-btn { pointer-events: none; opacity: 0.7; }
+    .logout-confirm-btn .btn-text { display: inline; }
+    .logout-confirm-btn .btn-spinner { display: none; }
+    .logout-confirm-btn.loading-btn .btn-text { display: none; }
+    .logout-confirm-btn.loading-btn .btn-spinner { display: inline-block; }
+    .logout-cancel-btn { background: rgba(255,255,255,0.1); color: #fff; border: 1px solid rgba(0,188,212,0.2); }
+
+    /* Main Content */
+    .main-content {
+      flex: 1;
+      padding: 20px;
+      position: relative;
+      z-index: 1;
+      width: 100%;
+      max-width: 1200px;
+      margin: 0 auto;
+      padding-top: 30px;
+      padding-bottom: 20px;
+      overflow-x: hidden;
+      opacity: 0;
+      transition: opacity 0.5s ease;
+      background-color: transparent !important;
+    }
+    .main-content.loaded { opacity: 1; }
+    .profile-container { max-width: 1000px; margin: 0 auto; width: 100%; }
+    .profile-header-section { text-align: center; margin-bottom: 40px; }
+    .profile-header-section h1 {
+      font-family: var(--font-heading);
+      font-size: clamp(1.8em, 5vw, 2.8em);
+      background: linear-gradient(135deg, var(--color-accent), var(--color-accent-alt));
+      -webkit-background-clip: text;
+      background-clip: text;
+      -webkit-text-fill-color: transparent;
+      margin-bottom: 15px;
+      letter-spacing: 2px;
+    }
+    .profile-header-section p { color: var(--color-text-muted); }
+
+    .profile-main {
+      display: grid;
+      grid-template-columns: 1fr 2fr;
+      gap: 30px;
+      margin-bottom: 40px;
+    }
+    @media (max-width: 768px) { .profile-main { grid-template-columns: 1fr; } }
+
+    /* Profile Card */
+    .profile-card {
+      background: var(--color-bg-light);
+      border: 1px solid rgba(255,255,255,0.05);
+      border-radius: 20px;
+      padding: 30px;
+      box-shadow: 0 8px 32px rgba(0,188,212,0.1);
+      backdrop-filter: blur(10px);
+      width: 100%;
+      overflow-x: hidden;
+      max-width: 100%;
+      color: var(--color-text);
+    }
+    .profile-avatar-section { text-align: center; }
+    .profile-avatar {
+      width: 180px;
+      height: 180px;
+      border-radius: 50%;
+      border: 3px solid var(--color-accent);
+      background: linear-gradient(135deg,#0a0a2a,#1a1a3a);
+      margin: 0 auto 25px;
+      overflow: hidden;
+      box-shadow: 0 8px 24px rgba(0,188,212,0.3);
+    }
+    .profile-avatar img { width: 100%; height: 100%; object-fit: cover; }
+    .nickname {
+      font-family: var(--font-heading);
+      font-size: clamp(1.4em, 4vw, 1.8em);
+      font-weight: 700;
+      color: var(--color-accent);
+      margin-bottom: 8px;
+      text-align: center;
+    }
+    .username { color: var(--color-text-muted); font-size: 1.1em; margin-bottom: 20px; text-align: center; }
+    
+    /* FIX 2: Bio with text overflow protection */
+    .profile-bio {
+      color: var(--color-text-muted);
+      font-size: 0.95em;
+      line-height: 1.5;
+      margin-bottom: 25px;
+      text-align: center;
+      min-height: 0;
+      width: 100%;
+      max-width: 100%;
+      word-wrap: break-word;
+      overflow-wrap: anywhere;
+      white-space: pre-wrap;
+      hyphens: auto;
+      overflow: hidden;
+    }
+    
+    .profile-stats {
+      display: grid;
+      grid-template-columns: repeat(2,1fr);
+      gap: 15px;
+      margin: 20px 0;
+    }
+    .stat-item {
+      text-align: center;
+      padding: 15px;
+      background: rgba(0,188,212,0.05);
+      border-radius: 12px;
+      border: 1px solid rgba(0,188,212,0.1);
+      cursor: pointer;
+      transition: var(--transition);
+    }
+    .stat-item:hover { background: rgba(0,188,212,0.1); transform: translateY(-2px); }
+    .stat-value { font-size: 1.4em; font-weight: 700; color: var(--color-accent); }
+    .stat-label { font-size: 0.85em; color: var(--color-text-muted); text-transform: uppercase; letter-spacing: 1px; }
+
+    .social-links {
+      display: flex;
+      gap: 10px;
+      justify-content: center;
+      margin-top: 20px;
+      flex-wrap: wrap;
+      min-height: 0;
+    }
+    .social-link {
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #fff;
+      text-decoration: none;
+      transition: var(--transition);
+      border: 2px solid transparent;
+    }
+    .social-link:hover { transform: translateY(-3px); box-shadow: 0 5px 15px rgba(0,0,0,0.3); }
+    .social-link.tiktok { background: #000; }
+    .social-link.youtube { background: #FF0000; }
+    .social-link.instagram { background: linear-gradient(45deg,#405DE6,#5851DB,#833AB4,#C13584,#E1306C,#FD1D1D); }
+
+    /* Info Card */
+    .info-card {
+      background: var(--color-bg-light);
+      border: 1px solid rgba(255,255,255,0.05);
+      border-radius: 16px;
+      padding: 25px;
+      margin-bottom: 20px;
+      box-shadow: 0 8px 32px rgba(0,188,212,0.1);
+      color: var(--color-text);
+      width: 100%;
+      overflow-x: hidden;
+      max-width: 100%;
+    }
+    .card-title {
+      font-family: var(--font-heading);
+      font-size: 1.3em;
+      font-weight: 700;
+      color: var(--color-accent);
+      margin-bottom: 20px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .info-grid { display: grid; gap: 15px; }
+    .info-item {
+      display: flex;
+      align-items: center;
+      padding: 15px;
+      background: rgba(0,188,212,0.05);
+      border-left: 3px solid var(--color-accent);
+      border-radius: 10px;
+      transition: var(--transition);
+      overflow: hidden;
+    }
+    .info-item:hover { background: rgba(0,188,212,0.1); border-left-color: var(--color-accent-alt); transform: translateX(5px); }
+    .info-label { color: var(--color-accent); font-weight: 600; min-width: 120px; text-transform: uppercase; font-size: 0.85em; letter-spacing: 1px; }
+    .info-value {
+      color: var(--color-text);
+      font-weight: 500;
+      flex: 1;
+      min-width: 0;
+      word-wrap: break-word;
+      overflow-wrap: anywhere;
+      white-space: pre-wrap;
+    }
+
+    .interests-container { display: flex; flex-wrap: wrap; gap: 8px; }
+    .interest-tag {
+      background: rgba(0,188,212,0.1);
+      color: var(--color-accent);
+      padding: 6px 12px;
+      border-radius: 20px;
+      font-size: 0.85em;
+      border: 1px solid rgba(0,188,212,0.2);
+    }
+
+    .privacy-badge {
+      display: inline-block;
+      padding: 4px 10px;
+      border-radius: 15px;
+      font-size: 0.8em;
+      font-weight: 600;
+      margin-left: 10px;
+    }
+    .privacy-badge.public { background: rgba(0,188,212,0.2); color: var(--color-accent); border: 1px solid rgba(0,188,212,0.3); }
+    .privacy-badge.private { background: rgba(249,115,22,0.2); color: var(--color-accent-alt); border: 1px solid rgba(249,115,22,0.3); }
+    .privacy-badge.friends { background: rgba(124,58,237,0.2); color: #8b5cf6; border: 1px solid rgba(124,58,237,0.3); }
+
+    /* Follow Button with loading state */
+    .follow-btn {
+      display: inline-block;
+      background: linear-gradient(135deg, var(--color-primary), var(--color-accent-alt));
+      color: white;
+      border: none;
+      padding: 12px 24px;
+      border-radius: 8px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.3s ease;
+      margin-top: 10px;
+      width: 100%;
+      position: relative;
+    }
+    .follow-btn:hover:not(:disabled) { transform: translateY(-2px); box-shadow: 0 5px 15px rgba(0,188,212,0.3); }
+    .follow-btn:disabled { opacity: 0.7; cursor: not-allowed; }
+    .follow-btn.unfollow {
+      background: rgba(255,255,255,0.1);
+      color: var(--color-text);
+      border: 1px solid rgba(255,255,255,0.2);
+    }
+    .follow-btn.unfollow:hover:not(:disabled) { background: rgba(239,68,68,0.1); color: #f44336; border-color: rgba(239,68,68,0.3); }
+    .follow-btn.loading { color: transparent !important; pointer-events: none; }
+    .follow-btn.loading::after {
+      content: '';
+      position: absolute;
+      width: 20px;
+      height: 20px;
+      top: 50%;
+      left: 50%;
+      margin: -10px 0 0 -10px;
+      border: 2px solid rgba(255,255,255,0.3);
+      border-top-color: #fff;
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+    }
+    .follow-btn.unfollow.loading::after {
+      border: 2px solid rgba(239,68,68,0.3);
+      border-top-color: #f44336;
+    }
+
+    /* FIX 5: Message Button with loading animation */
+    .message-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      background: rgba(0,188,212,0.1);
+      color: var(--color-accent);
+      border: 1px solid rgba(0,188,212,0.3);
+      padding: 12px 24px;
+      border-radius: 8px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.3s ease;
+      margin-top: 10px;
+      width: 100%;
+      text-decoration: none;
+      text-align: center;
+      position: relative;
+      min-height: 48px;
+    }
+    .message-btn:hover { background: rgba(0,188,212,0.2); transform: translateY(-2px); }
+    .message-btn.loading { color: transparent !important; pointer-events: none; }
+    .message-btn.loading::after {
+      content: '';
+      position: absolute;
+      width: 20px;
+      height: 20px;
+      top: 50%;
+      left: 50%;
+      margin: -10px 0 0 -10px;
+      border: 2px solid rgba(0,188,212,0.3);
+      border-top-color: var(--color-accent);
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+    }
+
+    /* FIX 4: BOTTOM NAVIGATION - Fully responsive */
+    .bottom-nav {
+      height: 60px;
+      background: rgba(10,10,18,0.95);
+      backdrop-filter: blur(20px);
+      border-top: 1px solid rgba(0,188,212,0.3);
+      display: flex;
+      justify-content: space-around;
+      align-items: center;
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      z-index: 100;
+      box-shadow: 0 -2px 15px rgba(0,0,0,0.2);
+      width: 100%;
+    }
+    .nav-item {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      color: var(--color-text-muted);
+      font-size: 0.7rem;
+      gap: 4px;
+      text-decoration: none;
+      padding: 8px;
+      border-radius: 8px;
+      position: relative;
+      min-width: 60px;
+      flex: 1;
+      text-align: center;
+      max-width: 25%;
+      transition: var(--transition);
+    }
+    .nav-item span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .nav-item.active { color: var(--color-primary); }
+    .nav-item.active i { color: var(--color-primary); text-shadow: 0 0 8px rgba(0,188,212,0.8); }
+    .nav-item i { font-size: 1.3rem; transition: var(--transition); }
+    .icon-container { position: relative; display: inline-block; }
+    .notification-dot {
+      position: absolute;
+      top: -4px;
+      right: -6px;
+      width: 10px;
+      height: 10px;
+      background-color: #ef4444;
+      border-radius: 50%;
+      border: 2px solid var(--color-bg);
+      display: none;
+      z-index: 10;
+      box-shadow: 0 0 8px rgba(239,68,68,0.6);
+      animation: pulse 2s infinite;
+    }
+    .notification-dot.active { display: block !important; }
+    @keyframes pulse { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: 0.7; transform: scale(1.3); } }
+
+    .restricted-content { text-align: center; padding: 60px 20px; color: var(--color-text-muted); }
+    .restricted-content i { font-size: 4em; color: var(--color-accent); margin-bottom: 20px; }
+
+    .toast {
+      position: fixed;
+      bottom: 100px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(15,17,30,0.95);
+      color: white;
+      padding: 12px 20px;
+      border-radius: 10px;
+      border: 1px solid rgba(0,188,212,0.3);
+      backdrop-filter: blur(10px);
+      z-index: 2002;
+      display: none;
+      align-items: center;
+      gap: 10px;
+      animation: slideUp 0.3s ease;
+    }
+    .toast.show { display: flex; }
+    @keyframes slideUp {
+      from { opacity: 0; transform: translateX(-50%) translateY(20px); }
+      to { opacity: 1; transform: translateX(-50%) translateY(0); }
+    }
+
+    @media (max-width: 768px) {
+      .top-nav { height: 65px; padding: 0 1rem; }
+      .brand { font-size: 1.1rem; }
+      .main-content { padding: 20px 15px 20px; }
+      .profile-avatar { width: 140px; height: 140px; }
+      .sidebar { width: 280px; }
+      .loading-overlay { top: 65px; height: calc(100vh - 120px); }
+      .bottom-nav { height: 55px; }
+      .nav-item { padding: 6px; font-size: 0.65rem; }
+      .nav-item i { font-size: 1.2rem; }
+    }
+    @media (max-width: 480px) {
+      .top-nav { height: 60px; padding: 0 0.8rem; }
+      .brand { font-size: 1rem; }
+      .main-content { padding: 15px 10px 10px; }
+      .bottom-nav { height: 55px; }
+      .nav-item { padding: 6px; font-size: 0.65rem; min-width: 50px; }
+      .nav-item i { font-size: 1.2rem; }
+      .info-item { flex-direction: column; align-items: flex-start; gap: 5px; }
+      .info-label { min-width: auto; }
+      .loading-overlay { top: 60px; height: calc(100vh - 115px); }
+      .profile-avatar { width: 120px; height: 120px; }
+    }
+    @media (max-width: 360px) {
+      .nav-item { font-size: 0.58rem; min-width: 45px; padding: 4px; }
+      .nav-item i { font-size: 1.05rem; }
+      .bottom-nav { height: 50px; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Top Navigation -->
+  <nav class="top-nav">
+    <div class="nav-left">
+      <div class="hamburger" id="hamburgerBtn"><i class="fa-solid fa-bars"></i></div>
+      <span class="brand" role="text" aria-label="Motion-Flow">MOTION-FLOW</span>
+    </div>
+  </nav>
+
+  <!-- Sidebar Overlay -->
+  <div class="sidebar-overlay" id="sidebarOverlay"></div>
+  
+  <!-- Sidebar -->
+  <div class="sidebar" id="sidebar">
+    <div class="sidebar-header"><span class="sidebar-brand">MOTION FLOW</span></div>
+    <ul class="sidebar-menu">
+      <li><a href="../homepage.html"><i class="fa-solid fa-home"></i> Home</a></li>
+      <li><a href="../apk/apk.html"><i class="fa-solid fa-download"></i> APK Share</a></li>
+      <li><a href="../Users/users.html"><i class="fa-solid fa-users"></i> Friends</a></li>
+      <li><a href="../Chats/chats.html"><i class="fa-solid fa-comments"></i> Messages</a></li>
+      <li><a href="../tutorial.html"><i class="fa-solid fa-graduation-cap"></i> Tutorials</a></li>
+      <li><a href="../Settings/settings.html"><i class="fa-solid fa-cog"></i> Settings</a></li>
+      <li onclick="toggleToolsDropdown(event)"><div class="tools-dropdown-header"><i class="fa-solid fa-toolbox"></i> Tools <span class="coming-soon-badge">Coming Soon</span></div></li>
+      <div class="tools-dropdown-items" id="toolsDropdownItems"><ul class="sidebar-menu" style="margin:0;padding:0;"><li><i class="fa-solid fa-arrow-down"></i> Down-graders</li><li><i class="fa-solid fa-file-lines"></i> Templates</li><li><i class="fa-solid fa-plus-circle"></i> CC Adder</li><li><i class="fa-solid fa-water"></i> Watermarks</li></ul></div>
+    </ul>
+    <div class="sidebar-divider"></div>
+    <div class="logout-item" id="logoutSidebarBtn"><span class="logout-text"><i class="fa-solid fa-right-from-bracket"></i> Logout</span><span class="logout-spinner"><i class="fas fa-spinner fa-spin"></i> Logging out...</span></div>
+  </div>
+
+  <!-- Loading Overlay -->
+  <div class="loading-overlay" id="loadingOverlay">
+    <div class="loading-spinner"></div>
+    <div class="loading-text">Loading Profile...</div>
+  </div>
+
+  <!-- Main Content -->
+  <div class="main-content" id="mainContent">
+    <div class="profile-container" id="profileContent">
+      <div class="profile-header-section">
+        <h1>User Profile</h1>
+        <p>Viewing user information</p>
+      </div>
+
+      <div class="profile-main">
+        <!-- Left Column - Profile Card -->
+        <div class="profile-card">
+          <div class="profile-avatar-section">
+            <div class="profile-avatar" id="profile-avatar">
+              <div style="display:flex;align-items:center;justify-content:center;height:100%;color:var(--color-accent);">
+                <i class="fas fa-user" style="font-size:4em;"></i>
+              </div>
+            </div>
+            <div class="nickname" id="nickname">Loading...</div>
+            <div class="username" id="username">@username</div>
+            
+            <!-- FIX 2: Bio with overflow protection -->
+            <div class="profile-bio" id="profile-bio"></div>
+            
+            <!-- Social links -->
+            <div class="social-links" id="social-links"></div>
+            
+            <div class="profile-stats">
+              <div class="stat-item"><div class="stat-value" id="followers-count">0</div><div class="stat-label">Followers</div></div>
+              <div class="stat-item"><div class="stat-value" id="following-count">0</div><div class="stat-label">Following</div></div>
+            </div>
+            
+            <button class="follow-btn" id="followBtn">
+              <i class="fas fa-user-plus"></i> Follow
+            </button>
+            
+            <!-- FIX 5: Message Button -->
+            <a class="message-btn" id="messageBtn" href="#">
+              <i class="fas fa-comment"></i> Message
+            </a>
+          </div>
+        </div>
+
+        <!-- Right Column - Profile Details -->
+        <div>
+          <div class="info-card">
+            <div class="card-title"><i class="fas fa-globe"></i> Public Information</div>
+            <div class="info-grid">
+              <div class="info-item"><span class="info-label">Username:</span><span class="info-value" id="public-username">@username</span></div>
+              <div class="info-item"><span class="info-label">Interests:</span><div class="interests-container" id="public-interests"></div></div>
+              <div class="info-item"><span class="info-label">Location:</span><span class="info-value" id="public-location">Not specified</span></div>
+              <div class="info-item"><span class="info-label">Joined:</span><span class="info-value" id="join-date">Loading...</span></div>
+            </div>
+          </div>
+
+          <div class="info-card" id="privateInfoCard" style="display:none;">
+            <div class="card-title"><i class="fas fa-lock"></i> Private Information</div>
+            <div class="info-grid">
+              <div class="info-item"><span class="info-label">Email:</span><span class="info-value" id="private-email">Loading...</span></div>
+              <div class="info-item"><span class="info-label">Full Name:</span><span class="info-value" id="private-fullname">Loading...</span></div>
+            </div>
+          </div>
+
+          <div class="info-card">
+            <div class="card-title"><i class="fas fa-shield-alt"></i> Privacy Status</div>
+            <div class="info-grid">
+              <div class="info-item"><span class="info-label">Profile Visibility:</span><span class="info-value"><span id="privacy-visibility">Public</span><span class="privacy-badge public" id="privacyBadge">Public</span></span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Restricted Content -->
+    <div class="restricted-content" id="restrictedContent" style="display:none;">
+      <i class="fa-solid fa-lock"></i>
+      <h2>Profile is Private</h2>
+      <p>This user's profile is set to private. You need to follow them to view their full profile.</p>
+      <button class="follow-btn" id="privateFollowBtn" style="margin:20px auto;max-width:250px;">
+        <i class="fas fa-user-plus"></i> Follow to View
+      </button>
+    </div>
+  </div>
+
+  <!-- FIX 1 & 4: Bottom Navigation - Fully Responsive -->
+  <nav class="bottom-nav">
+    <a href="../homepage.html" class="nav-item" id="homeNavItem"><div class="icon-container"><i class="fa-solid fa-house"></i><span id="homeDot" class="notification-dot"></span></div><span>Home</span></a>
+    <a href="../updates/updates.html" class="nav-item" id="updatesNavItem" onclick="markUpdatesSeen()"><div class="icon-container"><i class="fa-solid fa-bell"></i><span id="updatesDot" class="notification-dot"></span></div><span>Updates</span></a>
+    <a href="../Live_Chat/live.html" class="nav-item" id="chatNavItem" onclick="markChatSeen()"><div class="icon-container"><i class="fa-solid fa-comments"></i><span id="chatDot" class="notification-dot"></span></div><span>Live Chat</span></a>
+    <a href="../profile/profile.html" class="nav-item"><i class="fa-solid fa-user"></i><span>Profile</span></a>
+  </nav>
+
+  <!-- FIX 3: Logout Dialog with loading animation -->
+  <div class="logout-dialog" id="logoutDialog">
+    <div class="logout-content">
+      <h2>Logout Confirmation</h2>
+      <p>Are you sure you want to logout?</p>
+      <div class="logout-buttons">
+        <button class="logout-confirm-btn" id="logoutConfirm"><span class="btn-text"><i class="fas fa-sign-out-alt"></i> Yes, Logout</span><span class="btn-spinner"><i class="fas fa-spinner fa-spin"></i> Logging out...</span></button>
+        <button class="logout-cancel-btn" id="logoutCancel">Cancel</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"><i class="fa-solid fa-check-circle" id="toast-icon"></i><span id="toast-message"></span></div>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import { getFirestore, getDoc, doc, collection, query, where, getDocs, setDoc, deleteDoc } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+    import { onAuthStateChanged, getAuth, signOut } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import { getDatabase, ref, onValue } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-database.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyCy5uQGcg1cALqFSa1xAQOL6lX8Gz5nFNU",
+      authDomain: "motion-flow-47450.firebaseapp.com",
+      databaseURL: "https://motion-flow-47450-default-rtdb.firebaseio.com",
+      projectId: "motion-flow-47450",
+      storageBucket: "motion-flow-47450.firebasestorage.app",
+      messagingSenderId: "686875529848",
+      appId: "1:686875529848:web:48edf5164aaaf938cdd38d"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const db = getFirestore(app);
+    const realtimeDb = getDatabase(app);
+    const $ = id => document.getElementById(id);
+    const APP_ID = 'motion-flow-47450';
+
+    let currentUserId = null;
+    let viewingUserId = null;
+    let userProfileData = null;
+    let isFollowing = false;
+    let sidebarOpen = false;
+    let followInProgress = false;
+
+    function showToast(msg, type = 'success') {
+      const toast = $('toast');
+      const icon = $('toast-icon');
+      const message = $('toast-message');
+      message.textContent = msg;
+      icon.className = type === 'success' ? 'fa-solid fa-check-circle' : 'fa-solid fa-exclamation-circle';
+      toast.classList.add('show');
+      setTimeout(() => toast.classList.remove('show'), 2000);
+    }
+
+    function showLoading() { $('loadingOverlay').classList.remove('hidden'); }
+    function hideLoading() {
+      $('loadingOverlay').classList.add('hidden');
+      setTimeout(() => $('mainContent').classList.add('loaded'), 100);
+    }
+
+    function toggleSidebar() {
+      sidebarOpen = !sidebarOpen;
+      $('sidebar').classList.toggle('open', sidebarOpen);
+      $('sidebarOverlay').classList.toggle('active', sidebarOpen);
+    }
+
+    window.toggleToolsDropdown = function(e) { e.stopPropagation(); $('toolsDropdownItems').classList.toggle('open'); };
+    document.addEventListener('click', function(e) {
+      if (!e.target.closest('.tools-dropdown-header') && !e.target.closest('#toolsDropdownItems')) {
+        $('toolsDropdownItems')?.classList.remove('open');
+      }
+    });
+
+    // FIX 3: Logout with loading animation
+    function showLogoutDialog() { $('logoutDialog').classList.add('active'); }
+    function hideLogoutDialog() { $('logoutDialog').classList.remove('active'); }
+
+    $('logoutSidebarBtn').onclick = () => {
+      const btn = $('logoutSidebarBtn');
+      btn.classList.add('loading-logout');
+      setTimeout(() => {
+        $('logoutDialog').classList.add('active');
+        btn.classList.remove('loading-logout');
+      }, 300);
+    };
+
+    $('logoutConfirm').onclick = async () => {
+      const btn = $('logoutConfirm');
+      btn.classList.add('loading-btn');
+      try {
+        await signOut(auth);
+        window.location.href = "../index.html";
+      } catch (e) {
+        btn.classList.remove('loading-btn');
+        $('logoutDialog').classList.remove('active');
+      }
+    };
+    $('logoutCancel').onclick = hideLogoutDialog;
+
+    function formatDate(timestamp) {
+      if (!timestamp) return 'Unknown';
+      try {
+        const date = timestamp.toDate ? timestamp.toDate() : new Date(timestamp);
+        return date.toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' });
+      } catch (e) { return 'Unknown'; }
+    }
+
+    function getUserIdFromURL() {
+      const params = new URLSearchParams(window.location.search);
+      return params.get('userId') || params.get('uid') || null;
+    }
+
+    async function loadFollowStats(userId) {
+      try {
+        const followersSnap = await getDocs(query(collection(db, "followers"), where("followingId", "==", userId)));
+        $('followers-count').textContent = followersSnap.size;
+        const followingSnap = await getDocs(query(collection(db, "followers"), where("followerId", "==", userId)));
+        $('following-count').textContent = followingSnap.size;
+        if (currentUserId) {
+          const followSnap = await getDocs(query(collection(db, "followers"), where("followerId", "==", currentUserId), where("followingId", "==", userId)));
+          isFollowing = !followSnap.empty;
+          updateFollowButton();
+        }
+      } catch (e) {
+        console.error('Follow stats error:', e);
+      }
+    }
+
+    function updateFollowButton() {
+      const btn = $('followBtn');
+      const privateBtn = $('privateFollowBtn');
+      if (currentUserId === viewingUserId) {
+        btn.style.display = 'none';
+        if (privateBtn) privateBtn.style.display = 'none';
+        return;
+      }
+      btn.style.display = '';
+      btn.classList.remove('loading');
+      btn.disabled = false;
+      if (isFollowing) {
+        btn.classList.add('unfollow');
+        btn.innerHTML = '<i class="fas fa-user-check"></i> Following';
+        if (privateBtn) {
+          privateBtn.classList.add('unfollow');
+          privateBtn.innerHTML = '<i class="fas fa-user-check"></i> Following';
+        }
+      } else {
+        btn.classList.remove('unfollow');
+        btn.innerHTML = '<i class="fas fa-user-plus"></i> Follow';
+        if (privateBtn) {
+          privateBtn.classList.remove('unfollow');
+          privateBtn.innerHTML = '<i class="fas fa-user-plus"></i> Follow to View';
+        }
+      }
+    }
+
+    async function toggleFollow() {
+      if (!currentUserId) { showToast('Login required', 'error'); return; }
+      if (followInProgress) return;
+      followInProgress = true;
+      const btn = $('followBtn');
+      const privateBtn = $('privateFollowBtn');
+      btn.classList.add('loading');
+      btn.disabled = true;
+      if (privateBtn) { privateBtn.classList.add('loading'); privateBtn.disabled = true; }
+      try {
+        if (isFollowing) {
+          const followSnap = await getDocs(query(collection(db, "followers"), where("followerId", "==", currentUserId), where("followingId", "==", viewingUserId)));
+          followSnap.forEach(async (docSnap) => { await deleteDoc(doc(db, "followers", docSnap.id)); });
+          isFollowing = false;
+          showToast('Unfollowed');
+        } else {
+          await setDoc(doc(collection(db, "followers")), { followerId: currentUserId, followingId: viewingUserId, createdAt: new Date() });
+          isFollowing = true;
+          showToast('Following');
+        }
+        updateFollowButton();
+        await loadFollowStats(viewingUserId);
+      } catch (e) { showToast('Error', 'error'); }
+      finally {
+        btn.classList.remove('loading');
+        btn.disabled = false;
+        if (privateBtn) { privateBtn.classList.remove('loading'); privateBtn.disabled = false; }
+        followInProgress = false;
+      }
+    }
+
+    function updateUserUI(userData) {
+      userProfileData = userData;
+      
+      const nick = userData.nickname || userData.displayName || userData.username || 'User';
+      $('nickname').textContent = nick;
+      
+      if (userData.username) {
+        $('username').textContent = '@' + userData.username;
+        $('public-username').textContent = '@' + userData.username;
+      }
+      
+      // FIX 2: Bio with overflow protection
+      const bioElement = $('profile-bio');
+      if (userData.bio && userData.bio.trim() !== '') {
+        bioElement.textContent = userData.bio;
+        bioElement.style.display = '';
+      } else {
+        bioElement.textContent = '';
+        bioElement.style.display = 'none';
+      }
+      
+      if (userData.profileImage) {
+        $('profile-avatar').innerHTML = `<img src="${userData.profileImage}" alt="Profile" onerror="this.onerror=null; this.parentElement.innerHTML='<div style=\\'display:flex;align-items:center;justify-content:center;height:100%;color:var(--color-accent);\\'><i class=\\'fas fa-user\\' style=\\'font-size:4em;\\'></i></div>';">`;
+      }
+      
+      $('public-location').textContent = userData.location || "Not specified";
+      $('join-date').textContent = formatDate(userData.createdAt);
+      
+      // Interests
+      if (userData.interests && Array.isArray(userData.interests) && userData.interests.length > 0) {
+        $('public-interests').innerHTML = '';
+        userData.interests.forEach(interest => {
+          const tag = document.createElement('div');
+          tag.className = 'interest-tag';
+          tag.textContent = interest;
+          $('public-interests').appendChild(tag);
+        });
+      } else {
+        $('public-interests').innerHTML = '';
+      }
+      
+      // Social links
+      const sl = $('social-links');
+      sl.innerHTML = '';
+      let hasSocialLinks = false;
+      
+      if (userData.social) {
+        if (userData.social.tiktok) {
+          const link = document.createElement('a');
+          link.href = `https://tiktok.com/@${userData.social.tiktok}`;
+          link.target = '_blank';
+          link.className = 'social-link tiktok';
+          link.innerHTML = '<i class="fab fa-tiktok"></i>';
+          sl.appendChild(link);
+          hasSocialLinks = true;
+        }
+        if (userData.social.youtube) {
+          const link = document.createElement('a');
+          link.href = userData.social.youtube.includes('http') ? userData.social.youtube : `https://youtube.com/${userData.social.youtube}`;
+          link.target = '_blank';
+          link.className = 'social-link youtube';
+          link.innerHTML = '<i class="fab fa-youtube"></i>';
+          sl.appendChild(link);
+          hasSocialLinks = true;
+        }
+        if (userData.social.instagram) {
+          const link = document.createElement('a');
+          link.href = `https://instagram.com/${userData.social.instagram}`;
+          link.target = '_blank';
+          link.className = 'social-link instagram';
+          link.innerHTML = '<i class="fab fa-instagram"></i>';
+          sl.appendChild(link);
+          hasSocialLinks = true;
+        }
+      }
+      
+      sl.style.display = hasSocialLinks ? '' : 'none';
+      
+      // Privacy
+      if (userData.privacy) {
+        const visibility = userData.privacy.profileVisibility || 'public';
+        $('privacy-visibility').textContent = visibility.charAt(0).toUpperCase() + visibility.slice(1);
+        $('privacyBadge').textContent = visibility.charAt(0).toUpperCase() + visibility.slice(1);
+        $('privacyBadge').className = `privacy-badge ${visibility}`;
+      }
+      
+      if (currentUserId === viewingUserId) {
+        $('privateInfoCard').style.display = 'block';
+        $('private-email').textContent = userData.email || "Not provided";
+        $('private-fullname').textContent = userData.fullName || userData.name || "Not provided";
+      }
+      
+      updateMessageButton();
+    }
+
+    function updateMessageButton() {
+      if (viewingUserId) {
+        $('messageBtn').href = `../Chats/chat.html?userId=${viewingUserId}`;
+      }
+    }
+
+    // FIX 5: Message button loading animation
+    $('messageBtn').addEventListener('click', function(e) {
+      if (!currentUserId) {
+        e.preventDefault();
+        showToast("Please login to send messages", "error");
+        return;
+      }
+      const btn = this;
+      if (!btn.classList.contains('loading')) {
+        btn.classList.add('loading');
+        setTimeout(() => {
+          btn.classList.remove('loading');
+          window.location.href = btn.href;
+        }, 600);
+        e.preventDefault();
+      }
+    });
+
+    async function loadUserProfile(userId) {
+      showLoading();
+      try {
+        const userDoc = await getDoc(doc(db, "users", userId));
+        if (userDoc.exists()) {
+          const userData = userDoc.data();
+          const isPrivate = userData.privacy?.profileVisibility === 'private';
+          const isOwnProfile = currentUserId === userId;
+          
+          if (isPrivate && !isOwnProfile && !isFollowing) {
+            $('profileContent').style.display = 'none';
+            $('restrictedContent').style.display = 'block';
+            hideLoading();
+            return;
+          }
+          
+          updateUserUI(userData);
+          await loadFollowStats(userId);
+        } else {
+          showToast("User not found", "error");
+          setTimeout(() => window.history.back(), 2000);
+        }
+      } catch (error) {
+        console.error("Error loading user data:", error);
+        showToast("Error loading profile", "error");
+      } finally {
+        hideLoading();
+      }
+    }
+
+    function listenForProductUpdates() {
+      onValue(ref(realtimeDb, 'tools'), (snap) => {
+        if (!snap.exists()) return;
+        const d = snap.val();
+        let lt = 0;
+        Object.values(d).forEach(t => { if (t && t.uploadedAt) lt = Math.max(lt, t.uploadedAt); });
+        const ls = parseInt(localStorage.getItem('homeLastSeen') || '0');
+        if (lt > ls) $('homeDot')?.classList.add('active');
+      });
+    }
+
+    function listenForUpdatesNotifications() {
+      onValue(ref(realtimeDb, 'updates'), (snap) => {
+        if (!snap.exists()) return;
+        const values = Object.values(snap.val());
+        if (values.length) {
+          const latest = values.reduce((a, b) => (a.createdAt > b.createdAt ? a : b));
+          const lastSeen = parseInt(localStorage.getItem('lastVisitUpdates') || '0');
+          const dot = $('updatesDot');
+          if (dot) { dot.classList.toggle('active', latest.createdAt > lastSeen); }
+        }
+      });
+    }
+
+    function listenForChatNotifications() {
+      const chatPath = `artifacts/${APP_ID}/public/data/liveChat/messages`;
+      onValue(ref(realtimeDb, chatPath), (snap) => {
+        if (!snap.exists()) return;
+        const messages = Object.values(snap.val());
+        if (!messages.length) return;
+        let latestTimestamp = 0;
+        messages.forEach(m => {
+          const msgTime = m.timestamp || m.createdAt || m.time || 0;
+          if (msgTime > latestTimestamp) latestTimestamp = msgTime;
+        });
+        const chatLastSeen = parseInt(localStorage.getItem('chatLastSeen') || '0');
+        const chatDot = $('chatDot');
+        if (chatDot) { chatDot.classList.toggle('active', latestTimestamp > chatLastSeen); }
+      });
+    }
+
+    function initAllNotifications() {
+      listenForProductUpdates();
+      listenForUpdatesNotifications();
+      listenForChatNotifications();
+    }
+
+    window.markUpdatesSeen = function() {
+      localStorage.setItem('lastVisitUpdates', Date.now());
+      $('updatesDot')?.classList.remove('active');
+    };
+
+    window.markChatSeen = function() {
+      localStorage.setItem('chatLastSeen', Date.now());
+      $('chatDot')?.classList.remove('active');
+      $('homeDot')?.classList.remove('active');
+    };
+
+    async function initialize() {
+      showLoading();
+      viewingUserId = getUserIdFromURL();
+      
+      if (!viewingUserId) {
+        showToast("No user specified", "error");
+        setTimeout(() => window.location.href = "../Users/users.html", 2000);
+        return;
+      }
+
+      $('hamburgerBtn').onclick = toggleSidebar;
+      $('sidebarOverlay').onclick = toggleSidebar;
+      
+      $('followBtn').addEventListener('click', toggleFollow);
+      const privateBtn = $('privateFollowBtn');
+      if (privateBtn) privateBtn.addEventListener('click', toggleFollow);
+
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') {
+          if (sidebarOpen) toggleSidebar();
+          if ($('logoutDialog').classList.contains('active')) hideLogoutDialog();
+        }
+      });
+
+      initAllNotifications();
+
+      onAuthStateChanged(auth, async (user) => {
+        if (user) {
+          currentUserId = user.uid;
+        } else {
+          currentUserId = null;
+        }
+        await loadUserProfile(viewingUserId);
+      });
+    }
+
+    initialize();
+  </script>
+</body>
+</html>

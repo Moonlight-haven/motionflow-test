@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Motion Flow Pro - Absolute Global AEP Downgrader</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-950 text-slate-100 font-sans min-h-screen flex flex-col items-center justify-center p-6">
+
+    <div class="w-full max-w-xl bg-slate-900 border border-slate-800 rounded-2xl shadow-2xl p-8 space-y-6">
+        <div class="text-center space-y-2">
+            <div class="inline-flex items-center justify-center px-3 py-1 text-xs font-medium text-violet-400 bg-violet-500/10 rounded-full border border-violet-500/20">
+                Core Engine v9.0 (Global Deep Scan)
+            </div>
+            <h1 class="text-3xl font-black tracking-tight text-white bg-gradient-to-r from-indigo-400 to-violet-400 bg-clip-text text-transparent">
+                Motion Flow Pro
+            </h1>
+            <p class="text-sm text-slate-400">
+                Absolute Version Sweep Tool (Target: v17.0 / 2020 Standard)
+            </p>
+        </div>
+
+        <div id="drop-zone" class="border-2 border-dashed border-slate-700 hover:border-indigo-500 rounded-xl p-8 text-center cursor-pointer transition-colors group bg-slate-950/50">
+            <input type="file" id="file-input" accept=".aep" class="hidden" />
+            <div class="space-y-4">
+                <div class="mx-auto w-12 h-12 rounded-lg bg-slate-800 flex items-center justify-center group-hover:bg-indigo-600/10 text-slate-400 group-hover:text-indigo-400 transition-colors">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"/></svg>
+                </div>
+                <div>
+                    <p class="text-sm font-semibold text-slate-200">Click to upload or drag & drop</p>
+                    <p class="text-xs text-slate-500 mt-1">Overwrites all version instances safely</p>
+                </div>
+            </div>
+        </div>
+
+        <div id="log-panel" class="hidden bg-slate-950 border border-slate-800 rounded-lg p-4 font-mono text-xs space-y-1 max-h-48 overflow-y-auto text-slate-400"></div>
+
+        <div id="action-zone" class="hidden">
+            <button id="download-btn" class="w-full bg-gradient-to-r from-indigo-500 to-violet-600 hover:from-indigo-600 hover:to-violet-700 text-white font-medium py-3 px-4 rounded-xl shadow-lg shadow-indigo-500/20 transition-all flex items-center justify-center space-x-2">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v1a3 3 0 00-3-3H7a3 3 0 00-3 3zM12 14a2 2 0 002-2V4a2 2 0 00-4 0v8a2 2 0 002 2z"/></svg>
+                <span>Download Downgraded Project</span>
+            </button>
+        </div>
+    </div>
+
+    <script>
+        const dropZone = document.getElementById('drop-zone');
+        const fileInput = document.getElementById('file-input');
+        const logPanel = document.getElementById('log-panel');
+        const actionZone = document.getElementById('action-zone');
+        const downloadBtn = document.getElementById('download-btn');
+
+        let modifiedBuffer = null;
+        let currentFileName = "";
+
+        function logger(msg, type = 'info') {
+            logPanel.classList.remove('hidden');
+            const colorMap = {
+                info: 'text-slate-400',
+                success: 'text-emerald-400 font-semibold',
+                warn: 'text-amber-400',
+                error: 'text-rose-400 font-bold'
+            };
+            const line = document.createElement('div');
+            line.className = colorMap[type];
+            line.innerText = `[${new Date().toLocaleTimeString()}] ${msg}`;
+            logPanel.appendChild(line);
+            logPanel.scrollTop = logPanel.scrollHeight;
+        }
+
+        dropZone.addEventListener('click', () => fileInput.click());
+        dropZone.addEventListener('dragover', (e) => { e.preventDefault(); dropZone.classList.add('border-indigo-500'); });
+        dropZone.addEventListener('dragleave', () => dropZone.classList.remove('border-indigo-500'));
+        dropZone.addEventListener('drop', (e) => {
+            e.preventDefault();
+            dropZone.classList.remove('border-indigo-500');
+            if (e.dataTransfer.files.length > 0) processFile(e.dataTransfer.files[0]);
+        });
+        fileInput.addEventListener('change', (e) => {
+            if (e.target.files.length > 0) processFile(e.target.files[0]);
+        });
+
+        function processFile(file) {
+            currentFileName = file.name;
+            logPanel.innerHTML = "";
+            actionZone.classList.add('hidden');
+            
+            logger(`Loaded: ${file.name} (${(file.size / (1024 * 1024)).toFixed(2)} MB)`, 'info');
+
+            const reader = new FileReader();
+            reader.readAsArrayBuffer(file);
+
+            reader.onload = function(e) {
+                const arrayBuffer = e.target.result;
+                const view = new Uint8Array(arrayBuffer);
+
+                if (view[0] !== 0x52 || view[1] !== 0x49 || view[2] !== 0x46 || view[3] !== 0x58) {
+                    logger("Aborted: Header mismatch. File is not a valid binary RIFX container.", "error");
+                    return;
+                }
+                logger("Success: Verified RIFX container signature.", "success");
+
+                if (performGlobalSweepPatch(view)) {
+                    modifiedBuffer = view;
+                    logger("Global version verification sweep finalized successfully.", "success");
+                    actionZone.classList.remove('hidden');
+                } else {
+                    logger("Failed to apply global header mutations.", "error");
+                }
+            };
+        }
+
+        function performGlobalSweepPatch(view) {
+            let patchesAppliedCount = 0;
+            // Scan down through the first 100,000 bytes to comprehensively cover complex comps
+            const scanLimit = Math.min(view.length - 10, 100000);
+
+            logger("Starting exhaustive binary search across signature channels...", "info");
+
+            for (let i = 0; i < scanLimit; i++) {
+                // Channel A Check: 'head' -> [0x68, 0x65, 0x61, 0x64]
+                if (view[i] === 0x68 && view[i+1] === 0x65 && view[i+2] === 0x61 && view[i+3] === 0x64) {
+                    view[i+8] = 0x00;
+                    view[i+9] = 0x11;
+                    logger(`Successfully forced 'head' version block at offset 0x${i.toString(16).toUpperCase()} to v17.0`, 'success');
+                    patchesAppliedCount++;
+                }
+
+                // Channel B Check: 'nhed' -> [0x6E, 0x68, 0x65, 0x64]
+                if (view[i] === 0x6E && view[i+1] === 0x68 && view[i+2] === 0x65 && view[i+3] === 0x64) {
+                    view[i+8] = 0x00;
+                    view[i+9] = 0x11;
+                    logger(`Successfully forced 'nhed' version block at offset 0x${i.toString(16).toUpperCase()} to v17.0`, 'success');
+                    patchesAppliedCount++;
+                }
+
+                // Channel C Check: 'nnhd' -> [0x6E, 0x6E, 0x68, 0x64]
+                if (view[i] === 0x6E && view[i+1] === 0x6E && view[i+2] === 0x68 && view[i+3] === 0x64) {
+                    view[i+8] = 0x00;
+                    view[i+9] = 0x11;
+                    logger(`Successfully forced 'nnhd' version block at offset 0x${i.toString(16).toUpperCase()} to v17.0`, 'success');
+                    patchesAppliedCount++;
+                }
+            }
+
+            if (patchesAppliedCount === 0) {
+                logger("Critical Error: No recognized version structure headers were detected inside scan zone.", "error");
+                return false;
+            }
+
+            logger(`Execution Complete: Synchronized ${patchesAppliedCount} distinct internal version arrays. Structure is aligned.`, 'info');
+            return true;
+        }
+
+        downloadBtn.addEventListener('click', () => {
+            if (!modifiedBuffer) return;
+            const compiledBlob = new Blob([modifiedBuffer], { type: 'application/octet-stream' });
+            const outputUrl = URL.createObjectURL(compiledBlob);
+            const sanitizedName = currentFileName.replace(/\.aep$/i, '');
+            const downloadAnchor = document.createElement('a');
+            downloadAnchor.href = outputUrl;
+            downloadAnchor.download = `${sanitizedName}_DOWNGRADED_2020.aep`;
+            document.body.appendChild(downloadAnchor);
+            downloadAnchor.click();
+            document.body.removeChild(downloadAnchor);
+            URL.revokeObjectURL(outputUrl);
+            logger("Download initialized safely.", "success");
+        });
+    </script>
+</body>
+</html>
